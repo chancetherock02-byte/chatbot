@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공공강사 센터 안내 챗봇</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Serif+Display:ital@0;1&display=swap');
+
+  :root {
+    --bg: #0f0f14;
+    --surface: #16161e;
+    --card: #1c1c27;
+    --border: #2a2a3a;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --accent3: #43e97b;
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --user-bubble: #6c63ff;
+    --bot-bubble: #1c1c27;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), transparent);
+  }
+  .logo {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .header-info h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header-info p {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    background: var(--accent3);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+
+
+
+  /* Messages */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    animation: fadeUp .3s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg-row.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .avatar.bot {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+  }
+  .avatar.user {
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+
+  .bubble {
+    max-width: 78%;
+    padding: 11px 15px;
+    border-radius: 16px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    word-break: keep-all;
+  }
+  .bubble.bot {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    color: var(--text);
+  }
+  .bubble.user {
+    background: var(--user-bubble);
+    border-bottom-right-radius: 4px;
+    color: #fff;
+  }
+
+  /* Info cards inside bubble */
+  .info-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .info-card .card-title {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .info-row {
+    display: flex;
+    gap: 8px;
+    font-size: 12.5px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label {
+    color: var(--muted);
+    min-width: 80px;
+    flex-shrink: 0;
+  }
+  .info-value { color: var(--text); font-weight: 500; }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 4px;
+    margin-top: 2px;
+  }
+  .tag.gx { background: rgba(67,233,123,0.15); color: var(--accent3); }
+  .tag.room { background: rgba(108,99,255,0.15); color: var(--accent); }
+  .tag.closed { background: rgba(255,101,132,0.15); color: var(--accent2); }
+
+  .center-list { margin-top: 8px; }
+  .center-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s;
+    font-size: 13px;
+  }
+  .center-item:hover { background: rgba(108,99,255,0.1); }
+  .center-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* Typing indicator */
+  .typing { display: flex; gap: 4px; align-items: center; padding: 14px 16px; }
+  .typing span {
+    width: 6px; height: 6px;
+    background: var(--muted);
+    border-radius: 50%;
+    animation: bounce .9s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-5px); }
+  }
+
+  /* Input */
+  .input-area {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .input-box {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    outline: none;
+    transition: border-color .2s;
+    resize: none;
+    min-height: 42px;
+    max-height: 120px;
+    line-height: 1.5;
+  }
+  .input-box::placeholder { color: var(--muted); }
+  .input-box:focus { border-color: var(--accent); }
+
+  .send-btn {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: opacity .2s, transform .15s;
+  }
+  .send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+  .highlight { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🏢</div>
+  <div class="header-info">
+    <h1>공공강사 강사 안내봇</h1>
+    <p>궁금한 센터 정보를 자유롭게 물어보세요</p>
+  </div>
+  <div class="status-dot"></div>
+</div>
+
+
+
+<div class="messages" id="messages"></div>
+
+<div class="input-area">
+  <textarea
+    class="input-box"
+    id="inputBox"
+    placeholder="예) (센터명) 가려면 어떻게 해야해?"
+    rows="1"
+    onkeydown="handleKey(event)"
+    oninput="autoResize(this)"
+  ></textarea>
+  <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+</div>
+
+<script>
+// ===== CENTER DATABASE =====
+const CENTERS = {
+  "검단대광로제비앙라포레": {
+    "센터명": "검단대광로제비앙라포레",
+    "주소": "인천 서구 서로3로 277",
+    "지역": "인천",
+    "담당자": "임동명",
+    "연락처": "010-2886-9804",
+    "휴관일": "미확인",
+    "rooms": {
+      "GX룸": { "수용인원": "20명", "특징": "" },
+      "문화강좌실": { "수용인원": "12명", "특징": "" }
+    }
+  },
+  "광명푸르지오센트베르": {
+    "센터명": "광명푸르지오센트베르",
+    "주소": "경기도 광명시 새터로 27",
+    "지역": "경기",
+    "담당자": "지구민",
+    "연락처": "010-8410-3380",
+    "휴관일": "미확인",
+    "rooms": {
+      "GX룸": { "수용인원": "20명", "특징": "" },
+      "문화강좌실": { "수용인원": "10명", "특징": "" }
+    }
+  },
+  "더샵부평센트럴시티": {
+    "센터명": "더샵부평센트럴시티",
+    "주소": "인천 부평구 열우물로 90",
+    "지역": "인천",
+    "담당자": "김정현",
+    "연락처": "010-4288-6974",
+    "휴관일": "미확인",
+    "rooms": {
+      "GX룸": { "수용인원": "20명", "특징": "금·토·일 탁구장 운영" },
+      "스터디룸": { "수용인원": "8명", "특징": "" },
+      "주민회의실": { "수용인원": "30명", "특징": "빔 프로젝터·화이트보드·마카 보유" },
+      "키즈룸": { "수용인원": "15명", "특징": "" }
+    }
+  },
+  "동대문레미안크레시티": {
+    "센터명": "동대문 레미안크레시티",
+    "주소": "서울 동대문구 사가정로 65",
+    "지역": "서울",
+    "담당자": "이우재",
+    "연락처": "010-3409-8993",
+    "휴관일": "매주 금요일 (마지막주 금요일 포함) / 매주 월요일 무인운영",
+    "rooms": {
+      "회의실 (3단지)": { "수용인원": "20명", "특징": "소음 발생 수업(음악 등) 진행 어려움 / GX룸과 거리 멂" }
+    }
+  },
+  "마포그랑자이": {
+    "센터명": "마포그랑자이",
+    "주소": "서울특별시 마포구 대흥로 175",
+    "지역": "서울",
+    "담당자": "정미이",
+    "연락처": "010-7767-9574",
+    "휴관일": "매주 월요일",
+    "rooms": {
+      "GX룸": { "수용인원": "20명", "특징": "" },
+      "문화강좌실": { "수용인원": "12명", "특징": "책상·마커·화이트보드 구비 / 빔프로젝터 설치 후 사용 가능" }
+    }
+  },
+  "북한산푸르지오": {
+    "센터명": "북한산 푸르지오",
+    "주소": "서울특별시 은평구 녹번동 통일로 660",
+    "지역": "서울",
+    "담당자": "임효진",
+    "연락처": "010-5190-1171",
+    "휴관일": "미확인",
+    "rooms": {
+      "GX룸": { "수용인원": "16명", "특징": "" },
+      "동호인실2": { "수용인원": "12명", "특징": "" }
+    }
+  },
+  "영통롯데캐슬엘클래스2단지": {
+    "센터명": "영통롯데캐슬엘클래스2단지",
+    "주소": "경기도 수원시 영통구 망포로48번길 7",
+    "지역": "경기",
+    "담당자": "임진웅",
+    "연락처": "010-8754-0504",
+    "휴관일": "미확인",
+    "rooms": {
+      "주민회의실": { "수용인원": "12명", "특징": "" }
+    }
+  },
+  "이편한세상고천파크루체": {
+    "센터명": "이편한세상 고천파크루체",
+    "주소": "경기 의왕시 시청1로 10",
+    "지역": "경기",
+    "담당자": "변지훈",
+    "연락처": "010-4230-3321",
+    "휴관일": "매주 월요일",
+    "rooms": {
+      "스터디룸3": { "수용인원": "12명", "특징": "" },
+      "GX룸": { "수용인원": "15명", "특징": "" }
+    }
+  },
+  "이편한세상송파파크센트럴": {
+    "센터명": "이편한세상 송파파크센트럴",
+    "주소": "서울특별시 송파구 오금로 551",
+    "지역": "서울",
+    "담당자": "김의현",
+    "연락처": "010-5206-9330",
+    "휴관일": "미확인",
+    "rooms": {
+      "주민회의실": { "수용인원": "15명", "특징": "" },
+      "GX룸": { "수용인원": "16명", "특징": "" }
+    }
+  },
+  "이편한세상신촌": {
+    "센터명": "이편한세상 신촌",
+    "주소": "서울 서대문구 북아현로1가길 20",
+    "지역": "서울",
+    "담당자": "심재덕",
+    "연락처": "010-3728-4059",
+    "휴관일": "미확인",
+    "rooms": {
+      "문화강좌룸2": { "수용인원": "12명", "특징": "" },
+      "1단지 GX룸": { "수용인원": "12명", "특징": "" },
+      "2단지 GX룸": { "수용인원": "15명", "특징": "" },
+      "배드민턴장": { "수용인원": "15명", "특징": "" }
+    }
+  },
+  "평택고덕로제비앙엘가에듀센트럴": {
+    "센터명": "평택 고덕국제신도시 로제비앙&엘가 에듀센트럴",
+    "주소": "경기도 평택시 고덕국제8로 10",
+    "지역": "경기",
+    "담당자": "홍주미",
+    "연락처": "070-7702-7479",
+    "휴관일": "휴관일 없음",
+    "rooms": {
+      "입대의회의실": { "수용인원": "12명", "특징": "" }
+    }
+  },
+  "포레나루원시티": {
+    "센터명": "포레나루원시티",
+    "주소": "인천시 서구 서곶로 120",
+    "지역": "인천",
+    "담당자": "임동명",
+    "연락처": "010-2886-9804",
+    "휴관일": "매주 월요일",
+    "rooms": {
+      "GX룸": { "수용인원": "15명", "특징": "" },
+      "주민회의실": { "수용인원": "15명", "특징": "" }
+    }
+  },
+  "하남호반써밋에듀파크": {
+    "센터명": "하남호반써밋에듀파크",
+    "주소": "경기도 하남시 하남유니온로 10",
+    "지역": "경기",
+    "담당자": "임동명",
+    "연락처": "010-2886-9804",
+    "휴관일": "미확인",
+    "rooms": {
+      "GX룸": { "수용인원": "20명", "특징": "" },
+      "회의실": { "수용인원": "20명", "특징": "빔 프로젝터 있음" }
+    }
+  },
+  "호반써밋동탄": {
+    "센터명": "호반써밋동탄",
+    "주소": "경기도 화성시 신동 산181",
+    "지역": "경기",
+    "담당자": "임동명",
+    "연락처": "010-2886-9804",
+    "휴관일": "미확인",
+    "rooms": {
+      "GX룸": { "수용인원": "20명", "특징": "" }
+    }
+  },
+  "힐스테이트동탄포레": {
+    "센터명": "힐스테이트 동탄포레",
+    "주소": "경기도 화성시 신동 561-1",
+    "지역": "경기",
+    "담당자": "임동명",
+    "연락처": "010-2886-9804",
+    "휴관일": "미확인",
+    "rooms": {
+      "쿠킹룸": { "수용인원": "10명", "특징": "" }
+    }
+  }
+};
+
+// Alias map for fuzzy search
+const ALIASES = {
+  "검단": "검단대광로제비앙라포레",
+  "로제비앙라포레": "검단대광로제비앙라포레",
+  "광명": "광명푸르지오센트베르",
+  "센트베르": "광명푸르지오센트베르",
+  "부평": "더샵부평센트럴시티",
+  "더샵": "더샵부평센트럴시티",
+  "동대문": "동대문레미안크레시티",
+  "레미안크레시티": "동대문레미안크레시티",
+  "마포": "마포그랑자이",
+  "그랑자이": "마포그랑자이",
+  "북한산": "북한산푸르지오",
+  "영통": "영통롯데캐슬엘클래스2단지",
+  "롯데캐슬": "영통롯데캐슬엘클래스2단지",
+  "고천": "이편한세상고천파크루체",
+  "파크루체": "이편한세상고천파크루체",
+  "송파": "이편한세상송파파크센트럴",
+  "파크센트럴": "이편한세상송파파크센트럴",
+  "신촌": "이편한세상신촌",
+  "평택": "평택고덕로제비앙엘가에듀센트럴",
+  "고덕": "평택고덕로제비앙엘가에듀센트럴",
+  "에듀센트럴": "평택고덕로제비앙엘가에듀센트럴",
+  "포레나": "포레나루원시티",
+  "루원": "포레나루원시티",
+  "하남": "하남호반써밋에듀파크",
+  "호반써밋에듀": "하남호반써밋에듀파크",
+  "동탄써밋": "호반써밋동탄",
+  "호반동탄": "호반써밋동탄",
+  "힐스테이트": "힐스테이트동탄포레",
+  "동탄포레": "힐스테이트동탄포레"
+};
+
+// ===== VISIT GUIDE LINKS =====
+const VISIT_LINKS = {
+  "이편한세상고천파크루체": "https://8around.notion.site/e-20205762038a80ea9d1edc977c4c52eb?source=copy_link",
+  "하남호반써밋에듀파크": "https://8around.notion.site/20205762038a800ea65edf41128ad413?source=copy_link",
+  "동대문레미안크레시티": "https://8around.notion.site/20305762038a80b0aaf1f66fabdf3e17?source=copy_link",
+  "이편한세상신촌": "https://8around.notion.site/e-21c05762038a80a2824bf972d1009001?source=copy_link",
+  "더샵부평센트럴시티": "https://8around.notion.site/22905762038a805d9c7ed984603a5804?source=copy_link",
+  "포레나루원시티": "https://8around.notion.site/23b05762038a80a790cacc1f8e01422e?source=copy_link",
+  "광명푸르지오센트베르": "https://8around.notion.site/2bc05762038a807e98b4f27fb7bd0865?source=copy_link",
+  "평택고덕로제비앙엘가에듀센트럴": "https://8around.notion.site/2fb05762038a80e4998ed0eca41f0565?source=copy_link",
+  "마포그랑자이": "https://8around.notion.site/2fb05762038a808fa3add35a8b92fb61?source=copy_link",
+  "검단대광로제비앙라포레": "https://8around.notion.site/31805762038a80478675d7573b1c64b9?source=copy_link",
+  "영통롯데캐슬엘클래스2단지": "https://8around.notion.site/2-31805762038a80dfb6deef2acf634464?source=copy_link",
+  "북한산푸르지오": "https://8around.notion.site/31905762038a8027ace5d54aad7e4b11?source=copy_link"
+};
+function findCenter(query) {
+  const q = query.replace(/\s/g, '').toLowerCase();
+  // exact key match
+  for (const [key, c] of Object.entries(CENTERS)) {
+    if (q.includes(key.toLowerCase())) return c;
+  }
+  // alias match
+  for (const [alias, key] of Object.entries(ALIASES)) {
+    if (q.includes(alias.replace(/\s/g, '').toLowerCase())) return CENTERS[key];
+  }
+  // partial name match
+  for (const [key, c] of Object.entries(CENTERS)) {
+    if (c["센터명"].replace(/\s/g, '').toLowerCase().includes(q.slice(0, 3))) return c;
+  }
+  return null;
+}
+
+function getRegionCenters(region) {
+  return Object.values(CENTERS).filter(c => c["지역"] === region);
+}
+
+function getGXCenters() {
+  return Object.values(CENTERS).filter(c =>
+    Object.keys(c.rooms).some(r => r.includes('GX'))
+  );
+}
+
+function getCapacitySorted() {
+  const result = [];
+  for (const c of Object.values(CENTERS)) {
+    let maxCap = 0;
+    let maxRoom = '';
+    for (const [room, info] of Object.entries(c.rooms)) {
+      const cap = parseInt(info["수용인원"] || '0');
+      if (cap > maxCap) { maxCap = cap; maxRoom = room; }
+    }
+    if (maxCap > 0) result.push({ center: c, maxCap, maxRoom });
+  }
+  return result.sort((a, b) => b.maxCap - a.maxCap);
+}
+
+function processQuery(query) {
+  const q = query.toLowerCase();
+
+  // Greeting
+  if (/^(안녕|hi|hello|ㅎ|반가|안뇽)/.test(q)) {
+    return { type: 'text', text: '안녕하세요! 👋 공공강사 강사 안내봇입니다.\n\n단지명을 말씀해주시면 주소, 강의실 정보 등을 바로 알려드려요!' };
+  }
+
+  // FAQ: 재료비
+  if (/재료비|도구|대여비|재료 비|도구 대여/.test(q)) {
+    return { type: 'faq_material' };
+  }
+
+  // FAQ: 급여/정산
+  if (/급여|월급|돈|언제 받|언제 들어|정산|입금|페이|pay/.test(q)) {
+    return { type: 'faq_salary' };
+  }
+
+  // Specific center lookup — must come before any broad checks
+  const center = findCenter(query);
+  if (center) {
+    // 방문 가이드 키워드 (주소보다 먼저 체크)
+    if (/어떻게 가|가려면|가려고|가는 법|가는방법|오는 법|찾아오|찾아가|네비|내비|주차|도착|방문|길 좀|길알/.test(q)) {
+      return { type: 'visit', center };
+    }
+    if (/주소/.test(q)) return { type: 'field', center, field: '주소' };
+    if (/연락처|전화|번호|연락|전번|폰/.test(q)) return { type: 'field', center, field: '연락처' };
+    if (/담당자|이름|누구/.test(q)) return { type: 'field', center, field: '담당자' };
+    if (/휴관|쉬는|언제 쉬/.test(q)) return { type: 'field', center, field: '휴관일' };
+    // 특정 룸 이름이 포함된 질문이면 해당 룸만 반환
+    const roomKeys = Object.keys(center.rooms);
+    const matchedRoom = roomKeys.find(r => q.includes(r.toLowerCase()) || q.replace(/\s/g,'').includes(r.replace(/\s/g,'').toLowerCase()));
+    if (matchedRoom) return { type: 'single_room', center, room: matchedRoom, info: center.rooms[matchedRoom] };
+    // GX 키워드면 GX룸만
+    if (/gx|지엑스/.test(q)) {
+      const gxRoom = roomKeys.find(r => r.includes('GX'));
+      if (gxRoom) return { type: 'single_room', center, room: gxRoom, info: center.rooms[gxRoom] };
+    }
+    if (/강의실|룸|방|room/.test(q)) return { type: 'rooms', center };
+    if (/알려줘|알려주|정보|뭐야|뭔가요|어때|어떻게 돼|어떻게되|소개|알고싶|궁금/.test(q)) return { type: 'center', center };
+    return { type: 'unknown' };
+  }
+
+  // Block bulk / aggregate queries
+  if (/전체|목록|모든|다 알|몇 개|몇개|순위|비교|리스트/.test(q)) {
+    return { type: 'no_bulk' };
+  }
+  if (/gx|지엑스/.test(q) && !center) return { type: 'no_bulk' };
+  if (/(서울|인천|경기).*(센터|단지|어디|목록|있어|있나)/.test(q)) return { type: 'no_bulk' };
+  if (/(담당자|연락처|전화|번호).*(전체|다|모든|목록)/.test(q)) return { type: 'no_bulk' };
+  if (/(전체|다|모든|목록).*(담당자|연락처|휴관)/.test(q)) return { type: 'no_bulk' };
+  if (/수용.*(많|크|넓|순)/.test(q) || /(많|크|넓).*(수용|인원)/.test(q)) return { type: 'no_bulk' };
+  if (/휴관.*(전체|다|모든|목록|어디)/.test(q)) return { type: 'no_bulk' };
+
+  return { type: 'unknown', query };
+}
+
+// ===== RESPONSE BUILDER =====
+function buildResponse(result) {
+  const { type } = result;
+
+  if (type === 'text') return `<p>${result.text.replace(/\n/g, '<br>')}</p>`;
+
+  if (type === 'faq_material') {
+    return `<p>재료비·도구 대여비 안내드릴게요! 📦</p>
+    <div class="info-card">
+      <div class="info-row" style="flex-direction:column;gap:6px">
+        <span class="info-value">재료비는 원칙적으로 <strong>강사님이 수강생분들께 직접 안내 및 수령</strong>해주셔야 해요.</span>
+      </div>
+      <div class="info-row" style="flex-direction:column;gap:6px">
+        <span class="info-value">수강생이 <strong>최소 1주일 전 사전 안내 없이 취소</strong>하는 경우 환불이 어렵습니다.</span>
+      </div>
+      <div class="info-row" style="flex-direction:column;gap:6px">
+        <span class="info-value">재료비 관련 사항은 <strong>강사–수강생 간 협의</strong> 하에 조정 가능하며, 변동 사항이 있을 경우 수강생 안내가 반드시 선행되어야 해요.</span>
+      </div>
+    </div>`;
+  }
+
+  if (type === 'faq_salary') {
+    return `<p>급여 지급 안내드릴게요! 💰</p>
+    <div class="info-card">
+      <div class="info-row">
+        <span class="info-label">📅 지급일</span>
+        <span class="info-value"><strong>익월 25일</strong> 일괄 처리될 예정이에요!</span>
+      </div>
+    </div>`;
+  }
+
+  if (type === 'visit') {
+    const { center } = result;
+    const link = VISIT_LINKS[Object.keys(CENTERS).find(k => CENTERS[k] === center)];
+    if (link) {
+      return `<p><span class="highlight">${center["센터명"]}</span> 방문 가이드에서 오시는 길, 주차, 도착 후 안내를 확인하실 수 있어요.</p>
+      <div class="info-card">
+        <div class="card-title">📍 방문 가이드</div>
+        <div class="info-row">
+          <span class="info-value"><a href="${link}" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:600">👉 방문 가이드 바로가기</a></span>
+        </div>
+      </div>`;
+    } else {
+      return `<p><span class="highlight">${center["센터명"]}</span>의 방문 가이드는 아직 준비 중이에요.<br>아래 매니저에게 문의해주세요! 😊</p>
+      <div class="info-card">
+        <div class="info-row"><span class="info-label">👤 담당</span><span class="info-value">오창훈 매니저</span></div>
+        <div class="info-row"><span class="info-label">📞 연락처</span><span class="info-value"><a href="tel:010-9902-2560" style="color:var(--accent);text-decoration:none">010-9902-2560</a></span></div>
+      </div>`;
+    }
+  }
+
+  if (type === 'single_room') {
+    const { center, room, info } = result;
+    return `<p><span class="highlight">${center["센터명"]}</span> ${room} 수용 인원은 <span class="highlight">${info["수용인원"]}</span>이에요.${info["특징"] ? '<br><span style="font-size:12px;color:var(--muted)">💡 ' + info["특징"] + '</span>' : ''}</p>`;
+  }
+
+  if (type === 'no_bulk') {
+    return `<p>해당 내용은 확인이 어려워요. 아래 매니저에게 문의해주세요! 😊</p>
+    <div class="info-card">
+      <div class="info-row"><span class="info-label">👤 담당</span><span class="info-value">오창훈 매니저</span></div>
+      <div class="info-row"><span class="info-label">📞 연락처</span><span class="info-value"><a href="tel:010-9902-2560" style="color:var(--accent);text-decoration:none">010-9902-2560</a></span></div>
+    </div>`;
+  }
+
+  if (type === 'field') {
+    const { center, field } = result;
+    const icons = { '주소': '📍', '담당자': '👤', '연락처': '📞', '휴관일': '🚫' };
+    let value = center[field];
+    if (field === '연락처') value = `<a href="tel:${center["연락처"]}" style="color:var(--accent);text-decoration:none">${center["연락처"]}</a>`;
+    return `<p><span class="highlight">${center["센터명"]}</span>의 ${field}:</p>
+    <div class="info-card">
+      <div class="info-row">
+        <span class="info-label">${icons[field] || ''} ${field}</span>
+        <span class="info-value">${value}</span>
+      </div>
+    </div>`;
+  }
+
+  if (type === 'rooms') {
+    const { center } = result;
+    let html = `<p><span class="highlight">${center["센터명"]}</span>의 강의실 정보예요.</p>`;
+    html += `<div class="info-card"><div class="card-title">🚪 강의실 현황</div>`;
+    for (const [room, info] of Object.entries(center.rooms)) {
+      html += `<div class="info-row">
+        <span class="info-label"><span class="tag ${room.includes('GX') ? 'gx' : 'room'}">${room}</span></span>
+        <span class="info-value">${info["수용인원"]}${info["특징"] ? '<br><span style="font-size:11px;color:var(--muted)">💡 ' + info["특징"] + '</span>' : ''}</span>
+      </div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  if (type === 'center') {
+    const { center } = result;
+    let html = `<p><span class="highlight">${center["센터명"]}</span> 기본 정보예요.</p>`;
+    html += `<div class="info-card">
+      <div class="info-row"><span class="info-label">📍 주소</span><span class="info-value">${center["주소"]}</span></div>
+    </div>`;
+    html += `<div class="info-card" style="margin-top:8px"><div class="card-title">🚪 강의실</div>`;
+    for (const [room, info] of Object.entries(center.rooms)) {
+      html += `<div class="info-row">
+        <span class="info-label"><span class="tag ${room.includes('GX') ? 'gx' : 'room'}">${room}</span></span>
+        <span class="info-value">${info["수용인원"]}${info["특징"] ? '<br><span style="font-size:11px;color:var(--muted)">💡 ' + info["특징"] + '</span>' : ''}</span>
+      </div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  // unknown
+  return `<p>해당 내용은 확인이 어려워요. 아래 매니저에게 문의해주세요! 😊</p>
+  <div class="info-card">
+    <div class="info-row"><span class="info-label">👤 담당</span><span class="info-value">오창훈 매니저</span></div>
+    <div class="info-row"><span class="info-label">📞 연락처</span><span class="info-value"><a href="tel:010-9902-2560" style="color:var(--accent);text-decoration:none">010-9902-2560</a></span></div>
+  </div>`;
+}
+
+// ===== CHAT UI =====
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('inputBox');
+const sendBtn = document.getElementById('sendBtn');
+
+function addMessage(html, isUser) {
+  const row = document.createElement('div');
+  row.className = `msg-row ${isUser ? 'user' : ''}`;
+  row.innerHTML = `
+    <div class="avatar ${isUser ? 'user' : 'bot'}">${isUser ? '👤' : '🏢'}</div>
+    <div class="bubble ${isUser ? 'user' : 'bot'}">${html}</div>
+  `;
+  messagesEl.appendChild(row);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function showTyping() {
+  const t = document.createElement('div');
+  t.className = 'msg-row';
+  t.id = 'typing';
+  t.innerHTML = `<div class="avatar bot">🏢</div><div class="bubble bot"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  messagesEl.appendChild(t);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = '';
+  autoResize(inputEl);
+  sendBtn.disabled = true;
+
+  addMessage(text, true);
+  showTyping();
+
+  await new Promise(r => setTimeout(r, 350 + Math.random() * 250));
+
+  removeTyping();
+  const result = processQuery(text);
+  const html = buildResponse(result);
+  addMessage(html, false);
+  sendBtn.disabled = false;
+  inputEl.focus();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// Welcome
+setTimeout(() => {
+  addMessage(`안녕하세요! 👋 공공강사 강사 안내봇이에요.`, false);
+}, 300);
+</script>
+</body>
+</html>
